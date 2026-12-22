@@ -1,19 +1,61 @@
 #include "auth.h"
+#include "hashing.h"
+#include "role.h"
 #include <unordered_map>
 #include <mutex>
+
 using namespace std;
 
-// Globally declared static is not accessible from other .cpp files
 static mutex authMutex;
-static unordered_map<string, string> users = {
-    {"devansh", "pass123"},
-    {"rahul", "pass456"}
-};
+static unordered_map<string, User> users;
 
-// const prevents changes to original references
-bool authenticate(const string &username, const string &password){
+bool authenticate(const string &username,
+                  const string &password){
+
     lock_guard<mutex> lock(authMutex);
 
-    // mp.at() returns std::out_of_range if key doesn't exist, mp[] creates default (key, value)
-    return users.count(username) && users.at(username) == password;
+    auto it = users.find(username);
+
+    if(it == users.end())
+        return false;
+
+    return verifyPassword(password, it->second.passwordHash);
+}
+
+bool userExists(const string &username){
+    lock_guard<mutex> lock(authMutex);
+
+    return users.count(username) > 0;
+}
+
+bool isAdmin(const string &username){
+    lock_guard<mutex> lock(authMutex);
+
+    auto it = users.find(username);
+
+    return it != users.end()
+        && it->second.role == Role::ADMIN;
+}
+
+void restoreUser(const string &username,
+                 const string &hash,
+                 Role role){
+
+    lock_guard<mutex> lock(authMutex);
+
+    users[username] = {hash, role};
+}
+
+void restoreDeleteUser(const string &username){
+    lock_guard<mutex> lock(authMutex);
+
+    users.erase(username);
+}
+
+void restorePassword(const string &username,
+                     const string &hash){
+
+    lock_guard<mutex> lock(authMutex);
+
+    users.at(username).passwordHash = hash;
 }

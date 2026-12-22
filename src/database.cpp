@@ -1,9 +1,12 @@
 #include "database.h"
 #include "persistence.h"
+#include "auth.h"
+#include "role.h"
 #include <unordered_map>
 #include <mutex>
 #include <fstream>
 #include <sstream>
+#include <stdexcept>
 using namespace std;
 
 static mutex dbMutex;
@@ -14,21 +17,52 @@ static unordered_map<string,
 
 void loadDatabase(){
     ifstream file("data/database.aof");
+    if(!file.is_open())
+    throw runtime_error("Failed to open AOF file");
 
     string line;
     while(getline(file, line)){
         stringstream ss(line);
-        string command, username, key, value;
+        string command, username, key, value, hash;
 
-        ss >> command >> username >> key;
+        ss >> command >> username;
 
-        if(command == "SET"){
+        if(command == "INIT") {
+            ss >> hash;
+            restoreUser(username, hash, Role::ADMIN);
+        }
+
+        else if(command == "CREATEUSER") {
+            ss >> hash;
+            restoreUser(username, hash, Role::USER);
+        }
+
+        else if(command == "DELETEUSER") {
+            restoreDeleteUser(username);
+            db.erase(username);
+        }
+
+        else if(command == "CHANGEPASSWORD") {
+            ss >> hash;
+            restorePassword(username, hash);
+        }
+
+        else if(command == "SET"){
+            ss >> key;
             getline(ss >> ws, value);
+
+            if(!userExists(username))
+            throw runtime_error("Unknown user in AOF");
+        
             db[username][key] = value;
         }
 
         else if(command == "DEL"){
-            db[username].erase(key);
+            ss >> key;
+            auto user = db.find(username);
+
+            if(user != db.end())
+                user->second.erase(key);
         }
     }
 }
@@ -65,7 +99,12 @@ bool deleteKey(const string& username,
 
     lock_guard<mutex> lock(dbMutex);
 
-    if(!db[username].erase(key))
+    auto user = db.find(username);
+
+    if(user == db.end())
+        return false;
+
+    if(!user->second.erase(key))
         return false;
 
     appendLog("DEL " + username + " " + key);
