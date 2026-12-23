@@ -1,0 +1,11 @@
+services:
+  minicache:
+    build: .
+    image: minicache:1.0
+    container_name: minicache
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./data:/app/data
+      - ./certs:/app/certs:ro
+    restart: unless-stopped
