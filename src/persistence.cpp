@@ -2,7 +2,14 @@
 #include <fstream>
 using namespace std;
 
-void appendLog(const string &command){
+bool appendLog(const string &command){
     ofstream file("data/database.aof", ios::app);
+
+    if(!file.is_open()) return false;
+
     file << command << "\n";
+
+    file.close();
+
+    return !file.fail();
 }

@@ -67,13 +67,15 @@ void loadDatabase(){
     }
 }
 
-void setKey(const string &username,
+bool setKey(const string &username,
             const string &key,
             const string &value){
     lock_guard<mutex> lock(dbMutex);
 
+    if(!appendLog("SET " + username + " " + key + " " + value)) return false;
     db[username][key] = value;
-    appendLog("SET " + username + " " + key + " " + value);                
+
+    return true;
 }
 
 optional<string> getKey(const string& username,
@@ -94,8 +96,8 @@ optional<string> getKey(const string& username,
     return entry->second;
 }
 
-bool deleteKey(const string& username,
-               const string& key) {
+bool deleteKey(const string &username,
+               const string &key){
 
     lock_guard<mutex> lock(dbMutex);
 
@@ -104,10 +106,13 @@ bool deleteKey(const string& username,
     if(user == db.end())
         return false;
 
-    if(!user->second.erase(key))
+    if(!user->second.count(key))
         return false;
 
-    appendLog("DEL " + username + " " + key);
+    if(!appendLog("DEL " + username + " " + key))
+        return false;
+
+    user->second.erase(key);
 
     return true;
 }

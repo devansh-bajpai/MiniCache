@@ -1,4 +1,4 @@
 #pragma once
 #include <string>
 
-void appendLog(const std::string& command);
+bool appendLog(const std::string& command);

@@ -4,7 +4,7 @@
 
 void loadDatabase();
 
-void setKey(const std::string &username,
+bool setKey(const std::string &username,
             const std::string &key,
             const std::string &value);
 

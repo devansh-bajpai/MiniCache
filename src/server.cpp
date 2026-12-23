@@ -11,15 +11,24 @@ void handle_client(int client_fd) {
     session.authenticated = false;
 
     char buffer[1024];
+    string pending;
+
     while(true){
         int bytes = recv(client_fd, buffer, sizeof(buffer), 0);
 
         if(bytes <= 0) break;
 
-        string input(buffer, bytes);
-        string response = executeCommand(input, session);
+        pending.append(buffer, bytes);
+        size_t pos;
 
-        send(client_fd, response.c_str(), response.size(), 0);
+        while((pos = pending.find('\n')) != string::npos){
+            string input = pending.substr(0, pos);
+
+            pending.erase(0, pos+1);
+            
+            string response = executeCommand(input, session);
+            send(client_fd, response.c_str(), response.size(), 0);
+        }
     }
 
     close(client_fd);

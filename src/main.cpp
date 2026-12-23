@@ -23,7 +23,10 @@ bool initialize(){
     cin >> password;
 
     string hash = hashPassword(password);
-    appendLog("INIT " + username + " " + hash);
+    if(!appendLog("INIT " + username + " " + hash)){
+        cerr << "Initialization failed\n";
+        return false;
+    }
 
     cout << "Database initialized successfully!\n";
 

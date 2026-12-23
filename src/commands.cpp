@@ -33,7 +33,8 @@ string executeCommand(string input, Session& session) {
         if(!(ss >> key >> value))
             return "ERR Invalid arguments\n";
 
-        setKey(session.username, key, value);
+        if(!setKey(session.username, key, value))
+            return "ERR Persistence failed\n";
 
         return "OK\n";
     }
@@ -54,7 +55,7 @@ string executeCommand(string input, Session& session) {
             return "ERR Missing key\n";
 
         if(!deleteKey(session.username, key))
-            return "ERR Entry does not exist\n";
+            return "ERR Deletion failed\n";
 
         return "OK\n";
     }
