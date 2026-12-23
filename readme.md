@@ -12,6 +12,12 @@ built from scratch in C++.
 - Docker Compose
 - OpenSSL
 
+Install OpenSSL if it is not already installed:
+
+```bash
+sudo apt update && sudo apt install -y openssl
+```
+
 ### 1. Clone the repository
 
 ```bash
